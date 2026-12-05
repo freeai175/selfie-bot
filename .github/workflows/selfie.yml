@@ -1,0 +1,29 @@
+name: selfie
+
+on:
+  schedule:
+    - cron: "0 23 * * *" # 日本時間 朝8時
+    - cron: "0 16 * * *" # 日本時間 深夜1時
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "morning か night"
+        required: true
+        default: morning
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: LINEに送る
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+          KIND: ${{ github.event.inputs.kind }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ -z "$KIND" ]; then
+            if [ "$SCHEDULE" = "0 23 * * *" ]; then KIND=morning; else KIND=night; fi
+          fi
+          python3 send_selfie.py "$KIND"
